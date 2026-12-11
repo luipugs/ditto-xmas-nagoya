@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ditto.visit -- a Christmas week in Nagoya</title>
 <style>
-html,body{margin:0;height:100%;overflow:hidden;background:#04050b}
+html,body{margin:0;height:100%;overflow:hidden;background:#04050b;touch-action:manipulation}
 body{display:flex;align-items:center;justify-content:center}
 #scr,#probe{font-family:Menlo,Monaco,Consolas,"DejaVu Sans Mono","Liberation Mono","Courier New",monospace;line-height:1;letter-spacing:0;white-space:pre}
 #scr{margin:0;padding:0;color:#9ab;cursor:default;user-select:none;-webkit-user-select:none}
@@ -235,6 +235,7 @@ function faceAnim(tg,k){ // extra face offset while a form animates
 }
 // ditto transform state
 const DBASE=1.55;
+let POKE_T=-1e9; // time of the last click/tap on Ditto
 let DX=0,DY=0,DZ=0,DC=1,DSN=0,DSY=1,DSXZ=1,DS=1,DK=0,DTG=0,DVIS=true,DITTO_J=-1;
 function dittoSDF(x,y,z){
   y-=DY;
@@ -527,6 +528,11 @@ function computeState(T){
       S.sparkA=tau-0.9;S.sparkB=tau-(D-2.1);
     }
   }
+  // poke: squash, spring up into a little hop, then jelly-wobble back
+  const pk=T-POKE_T;
+  if(pk>=0&&pk<1.4&&DVIS){const q=max(0,pk-0.1);
+    sy*=1-0.38*sstep(0,0.1,pk)*exp(-q*4.5)*cos(q*17);
+    if(pk>0.12&&pk<0.62)hop+=0.5*DBASE*sin(PI*(pk-0.12)/0.5);}
   const sw=wrapX(s);
   DX=sw+offx;DZ=(S.travel?zc(sw):0)+offz;DY=hop;DSY=sy;DSXZ=1/sqrt(sy);DC=cos(yaw);DSN=sin(yaw);
   DS*=DBASE;
@@ -1144,13 +1150,33 @@ function drawMessageSmall(tA,fo){ // narrow windows: a two-line caption-style ba
       else{const t=sp[row-1],ti=i-floor((w-t.length)/2);if(ti>=0&&ti<t.length&&(tA-0.35)*30>ti+(row-1)*t.length*0.3){ch=t.charCodeAt(ti);P=MSG_PAL[row===1?0:2][(ti>>1)%(row===1?2:5)];}}
       put(idx,ch,P[0],P[1],P[2]);}}
 }
+/* ---------------------------------------------------------------- poke */
+const G_EX=C('!'),G_LT=C('<'),G_3=C('3'),HEART=[1,.45,.78];
+function drawPoke(){
+  const pk=TIME-POKE_T;if(pk<0||pk>1.6||!DVIS)return;
+  sparkle(pk*1.15,DX,DY+0.6*DS,DZ,1.0*DS);
+  const top=mix(0.9,TGT[DTG].cy*2,DK);
+  if(!proj(DX,DY+top*DS*DSY+0.25,DZ))return;const c0=floor(PC),r0=floor(PR);
+  if(pk<0.5&&r0-1>=0&&c0>=0&&c0<COLS){const b=1-sstep(0.35,0.5,pk);put((r0-1)*COLS+c0,G_EX,b,b,0.6*b);}
+  for(let k=0;k<3;k++){const age=pk-0.25-k*0.15;if(age<0||age>1.0)continue;
+    const rr=r0-1-floor(age*7),cc=c0+(k-1)*5+round(sin(age*7+k*2)*1.2);const b=1-sstep(0.6,1.0,age);
+    if(rr<0||rr>=ROWS||cc<0||cc>=COLS-1)continue;
+    put(rr*COLS+cc,G_LT,HEART[0]*b,HEART[1]*b,HEART[2]*b);put(rr*COLS+cc+1,G_3,HEART[0]*b,HEART[1]*b,HEART[2]*b);}
+}
+function hitDitto(c,r){ // generous: any Ditto cell within one cell of the pointer
+  if(DITTO_J<0||!OB)return false;
+  for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){const cc=c+dc,rr=r+dr;
+    if(cc>=0&&rr>=0&&cc<COLS&&rr<ROWS&&OB[rr*COLS+cc]===DITTO_J)return true;}
+  return false;
+}
 /* -------------------------------------------------------------- frame */
+let LAST_T=0;
 function renderAt(T){
-  TIME=T;computeState(T);setupTod(S.hour);S.fw*=sstep(0.5,0.95,NIGHT);setupScene();setupLights();
-  rasterMain();edgePass();overlays();drawFace();drawCaption();drawMessage();
+  TIME=T;LAST_T=T;computeState(T);setupTod(S.hour);S.fw*=sstep(0.5,0.95,NIGHT);setupScene();setupLights();
+  rasterMain();edgePass();overlays();drawFace();drawPoke();drawCaption();drawMessage();
 }
 function setGrid(c,r,aspect){alloc(c,r);if(aspect)ASPECT=aspect;}
-G.DITTO={renderAt,setGrid,get frame(){return {CH,CR,CG,CB:CBf,COLS,ROWS,KD,OB};},get state(){return S;},get loop(){return T_LOOP;},
+G.DITTO={renderAt,setGrid,hitDitto,poke(t){POKE_T=t;},get frame(){return {CH,CR,CG,CB:CBf,COLS,ROWS,KD,OB};},get state(){return S;},get loop(){return T_LOOP;},
   get bg(){return [BGR,BGG,BGB];},timeline:()=>STOPS.map((s,i)=>({name:s.name,arrive:SEG_T0[i]+TR_T[i],leave:SEG_T0[i]+TR_T[i]+s.dwell}))};
 if(HEADLESS)return;
 
@@ -1159,13 +1185,19 @@ const scr=document.getElementById('scr');
 const styleEl=document.createElement('style');document.head.appendChild(styleEl);const sheet=styleEl.sheet;
 const HEX=[];for(let q=0;q<4096;q++)HEX.push(q.toString(16).padStart(3,'0'));
 const CLS=new Uint8Array(4096);
-let maxCols=190,cwR=0.6,chR=1;
+let maxCols=190,cwR=0.6,chR=1,CELLW=8,CELLH=14;
 function measure(){const p=document.createElement('span');p.id='probe';p.textContent='MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM\nM';
   document.body.appendChild(p);const rc=p.getBoundingClientRect();cwR=rc.width/50/20;chR=rc.height/2/20;document.body.removeChild(p);}
 function fit(){
   const W=innerWidth,H=innerHeight;const cols=clamp(round(W/8.6),80,maxCols);const fs=W/(cols*cwR);
   const rows=max(24,floor(H/(fs*chR)));scr.style.fontSize=fs.toFixed(3)+'px';setGrid(cols,rows,cwR/chR);
+  CELLW=fs*cwR;CELLH=fs*chR;
 }
+// poke Ditto: click or tap it; the cursor turns into a pointer over Ditto
+function cellAt(ev){const rc=scr.getBoundingClientRect();return [floor((ev.clientX-rc.left)/CELLW),floor((ev.clientY-rc.top)/CELLH)];}
+addEventListener('pointerdown',ev=>{const p=cellAt(ev);if(hitDitto(p[0],p[1]))POKE_T=LAST_T;});
+addEventListener('pointermove',ev=>{if(ev.pointerType!=='mouse')return;const p=cellAt(ev);const cur=hitDitto(p[0],p[1])?'pointer':'default';
+  if(scr.style.cursor!==cur)scr.style.cursor=cur;});
 function present(){
   let html='',k=0;
   for(let r=0;r<ROWS;r++){let prev=-1;
