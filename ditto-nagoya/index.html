@@ -87,18 +87,18 @@ function gableZ(x,y,z,y0,h,hw,hl){const yy=y-y0,Lh=sqrt(h*h+hw*hw);const ds=(abs
 function coneY(r,y,y0,h,R){const yy=y-y0,Lh=sqrt(h*h+R*R);return max((r*h+yy*R-R*h)/Lh,-yy);}
 
 /* ------------------------------------------------------------ materials */
-const M_DITTO=0,M_MORPH=1,M_DINO=2,M_GIFT=3,M_RIBBON=4,M_STAR=5,M_GOLD=6,M_TREE=7,M_WHITE=8,M_SHELL=9,
-      M_CHOCHIN=10,M_BLACK=11,M_WOOD=12,M_TUNNEL=13,M_DOME=14,M_STALL=15,M_SNOWROOF=16,M_GLOW=17,M_STEEL=18,
+const M_DITTO=0,M_MORPH=1,M_FUJI=2,M_GIFT=3,M_RIBBON=4,M_STAR=5,M_GOLD=6,M_TREE=7,M_WHITE=8,M_SHELL=9,
+      M_CHOCHIN=10,M_BLACK=11,M_WOOD=12,M_TUNNEL=13,M_FAN=14,M_STALL=15,M_SNOWROOF=16,M_GLOW=17,M_STEEL=18,
       M_DECK=19,M_STONE=20,M_WALL=21,M_ROOF=22,M_PINE=23,M_BLDG=24,M_GLASS=25,M_DOLPHIN=26,M_BRIDGE=27,
       M_VERM=28,M_TILE=29,M_PIGEON=30,M_LEAF=31,M_TRUNK=32,M_CUROOF=33,M_PLAT=34,M_AQUAB=35,M_TORII=36,M_BAMBOO=37,M_CUT=38,M_STRAW=39;
 // [r,g,b, ramp, outline, specular]
 const MT=[];
 function defm(id,r,g,b,ramp,edge,spec){MT[id]=[r,g,b,ramp,edge,spec];}
-defm(M_DITTO,.80,.56,.92,1,1,.35); defm(M_MORPH,.8,.56,.92,1,1,.3); defm(M_DINO,.42,.8,.36,1,1,.2);
+defm(M_DITTO,.76,.6,.9,1,1,.9); defm(M_MORPH,.76,.6,.9,1,1,.6); defm(M_FUJI,.4,.65,1,2,1,0); defm(M_FAN,.4,.7,1,2,0,0);
 defm(M_GIFT,.94,.14,.2,0,1,.2); defm(M_RIBBON,1,.8,.3,0,1,.6); defm(M_STAR,1,.84,.34,0,1,.7);
 defm(M_GOLD,1,.76,.24,0,1,.9); defm(M_TREE,.16,.55,.27,3,1,.05); defm(M_WHITE,.9,.94,.98,1,1,.25);
 defm(M_SHELL,.66,.48,.3,0,1,.1); defm(M_CHOCHIN,.96,.22,.14,1,1,.15); defm(M_BLACK,.14,.14,.16,0,1,.3);
-defm(M_WOOD,.8,.62,.43,0,1,.05); defm(M_TUNNEL,1,.78,.36,2,0,0); defm(M_DOME,.5,.7,1,2,0,0);
+defm(M_WOOD,.8,.62,.43,0,1,.05); defm(M_TUNNEL,1,.78,.36,2,0,0);
 defm(M_STALL,.6,.36,.22,0,1,.05); defm(M_SNOWROOF,.93,.95,.99,0,1,.1); defm(M_GLOW,1,.72,.36,2,0,0);
 defm(M_STEEL,.72,.76,.84,4,0,.3); defm(M_DECK,.55,.66,.8,4,1,.5); defm(M_STONE,.58,.57,.55,4,1,.05);
 defm(M_WALL,.94,.94,.91,0,1,.05); defm(M_ROOF,.32,.62,.55,0,1,.2); defm(M_PINE,.22,.5,.27,3,1,0);
@@ -117,26 +117,33 @@ const C=s=>s.charCodeAt(0);
 
 /* ------------------------------------------------------- ditto + forms */
 let MAT=0,TMAT=0,TT=0,TIME=0,DT=0;
-function dittoBase(x,y,z){
-  let d=ell(x,y-0.36,z,0.46,0.36,0.62);
-  d=smin(d,ell(x+0.02,y-0.6,z,0.36,0.25,0.44),0.18);
-  const az=abs(z);
-  d=smin(d,ell(x-0.04,y-0.2,az-0.64,0.17,0.13,0.2),0.12);
-  d=smin(d,ell(x,y-0.06,z,0.5,0.08,0.7),0.12);
-  d+=0.016*sin(x*7+DT*3.1)*sin(z*6-DT*2.3)*sin(y*5+DT*2.0);
+function dittoBase(x,y,z){ // after the game, anime and plush references: a soft blob that settles wide at the base,
+                             // with a deeply wavy top (raised left arm, centre lump, raised right lump)
+  let d=ell(x,y-0.36,z,0.44,0.36,0.7);                           // broad lower body
+  d=smin(d,ell(x,y-0.58,z,0.4,0.26,0.5),0.16);                   // narrower upper body
+  d=smin(d,ell(x,y-0.09,z,0.48,0.12,0.76),0.14);                 // base spreading onto the ground
+  d=smin(d,ell(x,y-0.84,z-0.06,0.3,0.14,0.22),0.08);             // the head: one rounded bump between the arms
+  // short arm stubs growing from the body's sides at about eye level (not from the head), pointing different
+  // ways, with a notch between each arm and the head: left rises steeply (~67.5 deg from horizontal),
+  // right points up and out (~45 deg)
+  d=smin(d,rcone(x,y,z,0,0.5,-0.5,0,0.89,-0.66,0.2,0.11),0.06);   // left arm, tip level with the top of the head
+  d=smin(d,rcone(x,y,z,0,0.48,0.52,0,0.75,0.79,0.2,0.12),0.06);   // right arm, lower
+  d+=0.012*sin(x*7+DT*3.1)*sin(z*6-DT*2.3)*sin(y*5+DT*2.0);      // jelly wobble
   return max(d,-y);
 }
 // Forms are modelled in Ditto's local frame: +x faces the camera at a stop, z runs across the screen, y is up.
-function tDino(x,y,z){ // Nabana "Wild Paradise": a long-necked dinosaur
-  const bob=0.06*sin(TT*3.0);
-  let d=ell(x,y-0.78,z+0.1,0.4,0.42,0.75);
-  d=smin(d,rcone(x,y,z,0,0.95,0.45,0.1,1.7+bob,0.8,0.2,0.12),0.12);
-  d=smin(d,ell(x-0.2,y-1.8-bob,z-0.86,0.28,0.17,0.18),0.08);
-  d=smin(d,rcone(x,y,z,0,0.78,-0.7,0,0.3,-1.65,0.26,0.04),0.12);
-  const ax=abs(x);
-  const l=min(cap(ax,y,z,0.22,0.62,0.38,0.24,0.06,0.4,0.13),cap(ax,y,z,0.22,0.62,-0.42,0.24,0.06,-0.45,0.14));
-  d=smin(d,l,0.06);
-  TMAT=M_DINO;return d;
+// Mount Fuji profile as a height field over the distance d=r-T from the summit plateau (radius T). The height
+// falls off exponentially, so the slope is proportional to the height, as on the real mountain: steep flanks
+// near the top that sweep out into a wide skirt, meeting the ground at d=D. The plateau dips into a shallow crater.
+// top: summit height; lam: fall-off length; kz>1 squashes the mountain front to back (the display is shallow).
+function mkFuji(T,top,lam,D,kz){const e=exp(-D/lam),A=top/(1-e),dip=top*0.03;
+  return {T,top,lam,D,kz,A,e,dip,k:1/Math.hypot(1,max(A/lam,dip/T)*kz)};}
+function fujiSD(F,fx,y,fz){const r=sqrt(fx*fx+fz*fz*F.kz*F.kz),d=r-F.T;
+  const h=d>0?F.A*(exp(-d/F.lam)-F.e):F.top+F.dip*d/F.T;
+  return max((y-h)*F.k,(d-F.D)/F.kz);}
+const TFUJI=mkFuji(0.1,1.15,1.9,1.1,1);
+function tFuji(x,y,z){ // Nabana: Ditto copies the giant blue-light Mount Fuji display
+  TMAT=M_FUJI;return fujiSD(TFUJI,x,y,z);
 }
 function tGift(x,y,z){ // Christmas market: a present
   const hop=max(0,sin(TT*4.0))*0.12;
@@ -206,18 +213,21 @@ function tTorii(x,y,z){ // Atsuta Jingu: a plain wooden torii
 }
 function tSanta(x,y,z){ // finale: Ditto itself, wearing a Santa hat
   let d=dittoBase(x,y,z),m=M_DITTO;
-  const hat=rcone(x,y,z,-0.04,0.8,0,-0.08,1.3,0.2,0.25,0.04);
+  // the hat sits on the centre bump, between the raised arm and the right lobe
+  const hat=rcone(x,y,z,0,0.92,-0.02,-0.04,1.42,0.18,0.23,0.04);
   if(hat<d){d=hat;m=M_GIFT;}
-  const qx=sqrt((x+0.04)*(x+0.04)+z*z)-0.27,qy=y-0.8;
-  const brim=sqrt(qx*qx+qy*qy)-0.075;
-  const pom=sph(x+0.08,y-1.31,z-0.27,0.085);
+  const qx=sqrt(x*x+(z+0.02)*(z+0.02))-0.25,qy=y-0.92;
+  const brim=sqrt(qx*qx+qy*qy)-0.07;
+  const pom=sph(x+0.05,y-1.44,z-0.26,0.08);
   const w=min(brim,pom);if(w<d){d=w;m=M_SNOWROOF;}
   TMAT=m;return d;
 }
 // face: [x,y,z, eye half-gap, eye dy, mouth dy, mouth half-width]
-const DITTO_FACE=[0.45,0.44,0,0.15,0.06,-0.09,0.12];
+// face in the upper third: tiny dot eyes over a flat mouth line about twice as wide as the eye gap
+// (eye-mouth gap opened slightly so they don't merge into one row of characters)
+const DITTO_FACE=[0.37,0.7,0,0.17,0.06,-0.05,0.3];
 const TGT=[
-  {f:tDino,   r:2.0,cy:0.9, face:[0.47,1.8,0.88,0.075,0.045,-0.075,0.06]},
+  {f:tFuji,   r:1.4,cy:0.58,face:[0.61,0.52,0,0.15,0.06,-0.1,0.12]},
   {f:tGift,   r:1.2,cy:0.6, face:[0.47,0.5,0,0.19,0.08,-0.12,0.12]},
   {f:tStar,   r:1.3,cy:1.2, face:[0.15,1.3,0,0.12,0.06,-0.08,0.09]},
   {f:tShachi, r:1.4,cy:0.9, face:[0.28,0.42,0.4,0.1,0.06,-0.1,0.08]},
@@ -226,15 +236,15 @@ const TGT=[
   {f:tShell,  r:1.0,cy:0.5, face:[0.45,0.48,0,0.14,0.06,-0.1,0.11]},
   {f:tLantern,r:1.2,cy:0.85,face:[0.46,0.9,0,0.15,0.07,-0.12,0.12]},
   {f:tTorii,  r:1.3,cy:0.7, face:[0.1,1.22,0,0.16,0.13,-0.14,0.14]},
-  {f:tSanta,  r:1.2,cy:0.65,face:DITTO_FACE},
+  {f:tSanta,  r:1.2,cy:0.75,face:DITTO_FACE},
 ];
 function faceAnim(tg,k){ // extra face offset while a form animates
   if(k<0.5)return 0;
-  switch(tg){case 0:return 0.06*sin(TT*3.0);case 1:return max(0,sin(TT*4.0))*0.12;case 2:return 0.06*sin(TT*2.2);
+  switch(tg){case 1:return max(0,sin(TT*4.0))*0.12;case 2:return 0.06*sin(TT*2.2);
     case 5:return 0.05*sin(TT*2.4);default:return 0;}
 }
 // ditto transform state
-const DBASE=1.55;
+const DBASE=1.4;
 let POKE_T=-1e9; // time of the last click/tap on Ditto
 let DX=0,DY=0,DZ=0,DC=1,DSN=0,DSY=1,DSXZ=1,DS=1,DK=0,DTG=0,DVIS=true,DITTO_J=-1;
 function dittoSDF(x,y,z){
@@ -254,10 +264,21 @@ function dittoLocal(px,py,pz){const x=px-DX,z=pz-DZ,y=py-DY;const lx=x*DC+z*DSN,
 
 /* ------------------------------------------------------------ landmarks */
 // Landmark-local coords: x along the path, y up, z away from the camera.
-function lTunnel(x,y,z){const r=sqrt(x*x+y*y);let d=abs(r-3.0)-0.07;d=max(d,-y);d=max(d,max(2.2-z,z-22));MAT=M_TUNNEL;
-  const rr=r-3.0,zz=z-2.2;const rim=max(sqrt(rr*rr+zz*zz)-0.13,-y);if(rim<d){d=rim;MAT=M_STAR;}return d;}
-function lDome1(x,y,z){MAT=M_DOME;return ell(x+7.5,y,z-11,3.2,2.3,3.0);}
-function lDome2(x,y,z){MAT=M_DOME;return ell(x-8.5,y,z-13,3.6,2.7,3.4);}
+// Nabana main display: a giant blue-light Mount Fuji behind the River of Light, light fans at its base.
+// Landmark-local x is offset by the tunnel's ox (-5.6), so FUJI_LX=12.1 puts it 6.5 units right of Ditto,
+// at the far end of the River of Light.
+// The display is wide and shallow: 62 units across, 37 deep, so its front edge stops behind the pond.
+const FUJI_LX=12.1,FUJI_LZ=46,FUJI=mkFuji(0.75,13,14,30,1.7);
+function lFuji(x,y,z){MAT=M_FUJI;return fujiSD(FUJI,x-FUJI_LX,y,z-FUJI_LZ);}
+function fanCenter(xs){return xs<0?(xs<-7.25?-10:-4.5):(xs>7.25?10:4.5);}
+function lFans(x,y,z){const xs=x-FUJI_LX,fx=xs-fanCenter(xs);MAT=M_FAN;
+  return max(max(sqrt(fx*fx+y*y)-3.0,-y),abs(z-28)-0.12);}
+// The tunnel runs back and to the left from its entrance at (0,2.2), so the opening faces the viewer
+// and the far end clears Ditto. TU: across the tunnel, TW: distance along it from the entrance.
+const TUN_C=cos(0.45),TUN_S=sin(0.45);let TU=0,TW=0;
+function tunUW(x,z){const zz=z-2.2;TU=x*TUN_C+zz*TUN_S;TW=-x*TUN_S+zz*TUN_C;}
+function lTunnel(x,y,z){tunUW(x,z);const r=sqrt(TU*TU+y*y);let d=abs(r-3.0)-0.07;d=max(d,-y);d=max(d,max(-TW,TW-19.8));MAT=M_TUNNEL;
+  const rr=r-3.0;const rim=max(sqrt(rr*rr+TW*TW)-0.13,-y);if(rim<d){d=rim;MAT=M_STAR;}return d;}
 function lMarket(x,y,z){
   const k=clamp(round(x/3.2+1.5),0,3);const lx=x-3.2*(k-1.5);
   let d=box(lx,y-0.55,z,0.75,0.55,0.6),m=M_STALL;
@@ -414,10 +435,10 @@ function lKadoR(x,y,z){return kadomatsu(-(x-3.3),y,z-1.0);}
 /* -------------------------------------------------------------- stops */
 // Christmas-focused plan (23-28 Dec) from the research doc. tod = hours from Wed 23 Dec 00:00.
 const STOPS=[
- {key:'nabana', name:'NABANA NO SATO', gap:36, dwell:7.6, tod:19.6, theme:0, snow:0, city:0.15, ox:-4.2, oz:0,
-  cam:[1.0,1.5,-6.4], look:[-1.6,1.9,7], fov:62, tgt:0,
-  parts:[[lTunnel,0,1.5,12.1,10.7],[lDome1,-7.5,1.0,11,3.4],[lDome2,8.5,1.2,13,3.8]],
-  lights:[[0,1.8,3.2,1,.78,.4,4.5,1.4],[0,1.8,9,1,.78,.4,4.5,0.8],[4.2,2.2,-2.5,1,.8,.5,4.5,0.7],[-7.5,1.5,8.5,.4,.6,1,5,0.6],[8.5,1.6,10,.6,.5,1,5,0.6]]},
+ {key:'nabana', name:'NABANA NO SATO', gap:36, dwell:7.6, tod:19.6, theme:0, snow:0, city:0.15, ox:-5.6, oz:0,
+  cam:[1.0,2.3,-6.4], look:[-1.4,1.6,7], fov:62, tgt:0,
+  parts:[[lTunnel,-4.3,1.5,11.1,10.7],[lFuji,12.1,4,46,31.4],[lFans,12.1,1.5,28,13.6]], range:31,
+  lights:[[-0.4,1.8,3.1,1,.78,.4,4.5,1.4],[-3.0,1.8,8.3,1,.78,.4,4.5,0.8],[5.6,2.2,-2.5,1,.8,.5,4.5,0.7],[11.9,0.8,5.5,.45,.65,1,5,0.7]]},
  {key:'market', name:'NAGOYA CHRISTMAS MARKET', gap:32, dwell:7.2, tod:42.2, theme:1, snow:0.8, city:1, ox:0, oz:5,
   cam:[-0.4,1.5,-5.4], look:[0.2,1.35,5], fov:58, tgt:1,
   parts:[[lMarket,0,0.9,0,6.2]], lights:[[0,2.0,-1.6,1,.75,.45,5.5,1.1]]},
@@ -619,6 +640,7 @@ function setupLights(){
       const X=DX+wrapDelta(LAMP_X[k]-DX);addLight(X,2.35,LAMP_Z[k],1,.82,.55,2.8,1.1*NIGHT);}
   }
   if(DVIS&&DTG===2&&DK>0.3)addLight(DX,DY+1.3*DS,DZ-0.3*DS,1,.85,.4,2.4*DS,DK*1.3);
+  if(DVIS&&DTG===0&&DK>0.3)addLight(DX,DY+0.6*DS,DZ-0.5*DS,.4,.62,1,1.6*DS,DK*1.1);
   if(DVIS&&DTG===7&&DK>0.3)addLight(DX,0.9,DZ-0.4,1,.4,.25,1.8,DK*0.6);
   if(S.fw>0){const jn=floor(TIME/1.05);
     for(let j=jn-2;j<=jn;j++){const b=fwBurst(j);const tau=TIME-b.t0;if(tau<0||tau>0.7||b.skip>S.fw)continue;
@@ -641,10 +663,10 @@ function dynDolphins(ox,oz){
 }
 function setupScene(){
   NOBJ=0;DITTO_J=-1;
-  if(DVIS){const tg=TGT[DTG];const sc=DS*max(DSY,DSXZ);const rr=max(1.0,DK>0?tg.r:1.0)*sc*1.12+0.12;
-    const cy=mix(0.45,tg.cy,DK)*DS*DSY;addObj(dittoSDF,DX,DY+cy,DZ,rr,DX,DZ,-1);DITTO_J=0;}
+  if(DVIS){const tg=TGT[DTG];const sc=DS*max(DSY,DSXZ);const rr=max(1.2,DK>0?tg.r:1.2)*sc*1.12+0.12;
+    const cy=mix(0.55,tg.cy,DK)*DS*DSY;addObj(dittoSDF,DX,DY+cy,DZ,rr,DX,DZ,-1);DITTO_J=0;}
   for(let i=0;i<NS;i++){const st=STOPS[i];const lx=CAMX+wrapDelta(STOP_S[i]+st.ox-CAMX);
-    const dd=abs(lx-CAMX),rg=st.range||80;LMON[i]=dd<rg?1:0;LMF[i]=st.range?sstep(rg-15,rg,dd):0;if(!LMON[i])continue;LMX[i]=lx;LMZ[i]=st.oz;
+    const dd=abs(lx-CAMX),rg=st.range||80;LMON[i]=dd<rg?1:0;LMF[i]=st.range?sstep(rg-15,rg,dd):0;if(LMF[i]>0.97)LMON[i]=0;if(!LMON[i])continue;LMX[i]=lx;LMZ[i]=st.oz;
     for(const pt of st.parts)addObj(pt[0],lx+pt[1],pt[2],st.oz+pt[3],pt[4],lx,st.oz,i);
     if(st.dyn)st.dyn(lx,st.oz);}
 }
@@ -709,14 +731,25 @@ function shadeObj(j,m,px,py,pz,nx,ny,nz,dx,dy,dz,t,c,r,idx){
   let er=0,eg=0,eb=0,emOnly=false,shadow=1;EF[idx]=md[4];
   const lx=px-OBOX[j],lz=pz-OBOZ[j];
   switch(m){
-    case M_DITTO:er=0.2+0.2*NIGHT;eg=0.13+0.13*NIGHT;eb=0.23+0.24*NIGHT;break;
-    case M_TUNNEL:{const an=atan2(py,lx);const hh=h2(floor(an*16),floor(lz*4));const fl=0.5+0.5*sin(TIME*3+hh*20);
-      const inner=lx*lx+py*py<8.8;const ring=fract(lz/1.0-TIME*0.3);
-      const rib=inner?(ring<0.2?1.2:0.12):0.5+0.5*cos(lz*TAU/0.55);
+    case M_DITTO:er=0.08+0.12*NIGHT;eg=0.07+0.1*NIGHT;eb=0.12+0.17*NIGHT;break;
+    case M_TUNNEL:{tunUW(lx,lz);const an=atan2(py,TU);const hh=h2(floor(an*16),floor(TW*4));const fl=0.5+0.5*sin(TIME*3+hh*20);
+      const inner=TU*TU+py*py<8.8;const ring=fract(TW/1.0-TIME*0.3);
+      const rib=inner?(ring<0.2?1.2:0.12):0.5+0.5*cos(TW*TAU/0.55);
       const lum=(inner?0.12+0.62*rib+0.12*fl*hh:0.5+0.28*rib+0.3*fl*hh)*(0.35+0.65*NIGHT);
       er=1.0*lum;eg=0.76*lum;eb=0.36*lum*(0.8+0.4*hh);emOnly=true;break;}
-    case M_DOME:{const hh=h3(floor(px*2.2),floor(py*2.2),floor(pz*2.2));const P=hh<0.3?[.3,.9,1]:hh<0.55?[.45,.5,1]:hh<0.8?[.8,.45,1]:[.9,.95,1];
-      const w=0.35+0.45*(0.5+0.5*sin(py*3-TIME*2+lx*0.5));const lum=w*(0.3+0.7*NIGHT);er=P[0]*lum;eg=P[1]*lum;eb=P[2]*lum;emOnly=true;break;}
+    case M_FUJI:{ // blue LED Fuji (big display or Ditto's copy): light lines down the ravines, a white snowcap whose
+      // lower edge reaches down the ravines in tongues, light climbing the slopes
+      let fx,fy,fz,H;if(isD){fx=DLX;fy=DLY;fz=DLZ;H=TFUJI.top;}else{fx=lx-FUJI_LX;fy=py;fz=lz-FUJI_LZ;H=FUJI.top;}
+      const u=sat(fy/H),an=atan2(fz,fx),rv=abs(fract(an*(isD?3:7)/PI)-0.5)*2; // rv: 0 in a ravine, 1 on a ridge
+      const streak=rv<0.3?1:0;
+      const hh=isD?h3(floor(DLX*9),floor(DLY*9),floor(DLZ*9)):h2(floor(an*40),floor(fy*3));const tw=0.5+0.5*sin(TIME*4+hh*30);
+      const snow=u>0.56+0.16*rv+0.04*hh?1:0,climb=fract(u*1.2-TIME*0.35)<0.12?0.35:0;
+      const lum=(0.45+0.35*streak+(hh>0.5?0.25*tw:0)+climb)*(0.35+0.65*NIGHT);
+      er=mix(0.22,0.85,snow)*lum;eg=mix(0.45,0.92,snow)*lum;eb=lum;emOnly=true;break;}
+    case M_FAN:{ // fan-shaped light panels at Fuji's base, rays rippling outward
+      const xs=lx-FUJI_LX,fx=xs-fanCenter(xs),an=atan2(py,fx),rr=sqrt(fx*fx+py*py)/3.0;
+      const ray=fract(an*12/PI)<0.35?1:0,rim=rr>0.88?1:0,wv=0.5+0.5*sin(rr*9-TIME*3);
+      const lum=(0.35+0.45*ray*wv+0.4*rim)*(0.35+0.65*NIGHT);er=0.3*lum;eg=0.62*lum;eb=lum;emOnly=true;break;}
     case M_GLOW:{const f=0.85+0.15*sin(TIME*7+lx*3);er=0.95*f;eg=0.68*f;eb=0.32*f;emOnly=true;break;}
     case M_STAR:{const tw=h2(c+floor(TIME*6)*7,r)>0.92?0.45:0;const g=0.34+0.2*NIGHT;er=(1+tw)*g;eg=(0.82+tw)*g;eb=(0.3+tw)*g;break;}
     case M_STALL:{const k=clamp(round(lx/3.2+1.5),0,3);const P=STALLC[k];br=P[0];bg=P[1];bb=P[2];
@@ -764,8 +797,10 @@ function shadeObj(j,m,px,py,pz,nx,ny,nz,dx,dy,dz,t,c,r,idx){
 
 /* ------------------------------------------------------------- ground */
 const S_CASTLE=STOP_S[I_CASTLE],S_AQUA=STOP_S[I_AQUA],S_HANABI=STOP_S[I_HANABI],S_NABANA=STOP_S[I_NABANA];
+function riverX(z){return 6.2+1.5*sin(z*0.33);} // River of Light centre line: right of the tunnel, flowing away from the viewer
 function isWater(xw,z){
   const dc=wrapDelta(xw-S_CASTLE)-0.5;if(abs(dc)<7.5&&z>4.3&&z<6.6)return true;
+  const dnb=wrapDelta(xw-S_NABANA);if(dnb>1.8&&dnb<16.5&&z-zc(xw)>2.6&&z<27.5)return true; // Nabana pond
   const a=wrapDelta(xw-S_AQUA),h=wrapDelta(xw-S_HANABI);
   if(a>-16&&h<44){
     if(abs(a-0.5)<7.0&&z>7.4)return false;
@@ -777,7 +812,7 @@ function isWater(xw,z){
 const THEME=[[.27,.35,.19],[.46,.46,.5],[.72,.7,.65],[.5,.5,.52],[.6,.58,.54]];
 let SKR=0,SKG=0,SKB=0,SKCH=32;
 function dittoShadow(px,pz){
-  if(!DVIS)return 1;const x=px-DX,z=pz-DZ;const rad=(0.65+0.4*DK)*DS;const d=sqrt(x*x+z*z)/rad;
+  if(!DVIS)return 1;const x=px-DX,z=pz-DZ;const rad=(0.82+0.25*DK)*DS;const d=sqrt(x*x+z*z)/rad;
   return 1-0.6*sstep(1.15,0.45,d)/(1+DY*1.2);
 }
 function shadeGround(px,pz,t,dx,dy,dz,c,r,idx){
@@ -793,6 +828,16 @@ function shadeGround(px,pz,t,dx,dy,dz,c,r,idx){
     let lr=0.02+SKR*fres*0.85,lg=0.05+SKG*fres*0.85,lb=0.09+SKB*fres*0.9;
     const dn=dy;const ry=-dy;const sd=max(0,dx*LDX+ry*LDY+dz*LDZ);const sp=pow(sd,40)*DAYF*2.5*(0.5+rip);lr+=SR*sp;lg+=SG*sp;lb+=SB*sp;
     for(let k=0;k<NPL;k++){const lx=PLX[k]-px,lz=PLZ[k]-pz;const d2=lx*lx+lz*lz+PLY[k]*PLY[k];const at=0.35*PLY[k]/sqrt(d2)/(1+d2*PLD[k]);lr+=PLR[k]*at;lg+=PLG[k]*at;lb+=PLB[k]*at;}
+    // Nabana "River of Light": a winding band of blue-white lights on the pond, waves flowing along it
+    const dnb=wrapDelta(xw-S_NABANA);
+    if(dnb>1.8&&dnb<16.5&&pz>2.9&&LMF[I_NABANA]<0.95){const dzr=abs(dnb-riverX(pz))*0.375; // 2.0-wide half-band scaled to the 0.75 thresholds below
+      if(dzr<0.75){const wv=0.5+0.5*sin(pz*1.6-TIME*3.2+sin(dnb*2.1)*1.5),hh=h2(floor(px*3),floor(pz*3)),tw=0.5+0.5*sin(TIME*5+hh*30);
+        const lum=(0.75+0.55*wv+(hh>0.6?0.35*tw:0))*(0.3+0.7*NIGHT),wh=wv*wv;
+        let rr=mix(0.3,0.8,wh)*lum,rg=mix(0.55,0.97,wh)*lum,rb=lum;const f=fogMix(t)*0.4;rr=mix(rr,FOGR,f);rg=mix(rg,FOGG,f);rb=mix(rb,FOGB,f);
+        outCell(idx,c,r,rr,rg,rb,2);return;}
+      // the rest of the pond stays dark so the river of light stands out
+      const dk=dzr<1.7?0.18+0.6*(1-(dzr-0.75)/0.95):0.18;lr*=dk;lg*=dk;lb*=dk;
+      if(dzr<1.7){const sp=(1-(dzr-0.75)/0.95)*NIGHT;lr+=0.08*sp;lg+=0.18*sp;lb+=0.4*sp;}}
     const m=mix(0.55+0.9*rip,1,far*0.7);
     const f=fogMix(t);lr=mix(lr*m,FOGR,f);lg=mix(lg*m,FOGG,f);lb=mix(lb*m,FOGB,f);
     outCell(idx,c,r,lr,lg,lb,5);
@@ -812,10 +857,11 @@ function shadeGround(px,pz,t,dx,dy,dz,c,r,idx){
     else if(th===3){const v=fract(pz*0.7);tex=v<0.06?0.25:0.55+0.25*vn2p(xw*2,pz*2,L*2);
       const a=wrapDelta(xw-S_AQUA),h=wrapDelta(xw-S_HANABI);if(a>-16&&h<44){const zm=2.6+max(0,-10-a)*1.4+max(0,h-14)*1.3+zp;if(pz>zm-0.35&&pz<zm){br=.78;bg=.77;bb=.74;tex=0.85;}}}
     else{const u=fract(xw*0.6+0.3*floor(pz*0.6)),v=fract(pz*0.6);tex=(u<0.06||v<0.06)?0.2:0.55+0.3*h2(floor(xw*0.6+0.3*floor(pz*0.6)),floor(pz*0.6));}
-    // Nabana "River of Light"
-    if(bi===I_NABANA&&bd<22){const lxx=bs;const rz=6.0+1.6*sin(lxx*0.35);if(abs(lxx+4.2)>3.5&&abs(pz-rz)<0.9&&pz>2.0){
-      const hh=h2(floor(px*3),floor(pz*3));const tw=0.5+0.5*sin(TIME*3+hh*25);
-      if(hh>0.45){er=0.25*tw;eg=0.65*tw;eb=1.0*tw;} else {er=0.05;eg=0.15;eb=0.3;} er*=NIGHT;eg*=NIGHT;eb*=NIGHT;}}
+    // Nabana: a sea of blue lights spreading around the Fuji display
+    const dnf=wrapDelta(xw-S_NABANA)-6.5;
+    if(NIGHT>0.05&&pz>27.5&&pz<66&&abs(dnf)<34){const hh=h2(floor(px*2.5),floor(pz*2.5)),tw=0.5+0.5*sin(TIME*3+hh*25);
+      const wv=0.5+0.5*sin(sqrt(dnf*dnf+(pz-FUJI_LZ)*(pz-FUJI_LZ))*0.9-TIME*2),edge=sstep(34,26,abs(dnf));
+      const lum=(0.18+0.3*wv+(hh>0.55?0.3*tw:0))*edge*NIGHT*(1-LMF[I_NABANA]);er=0.22*lum;eg=0.5*lum;eb=lum;}
   }
   const sh=dittoShadow(px,pz);
   let lr=SR*max(0,LDY)*sh+AR*(0.8+0.2*sh),lg=SG*max(0,LDY)*sh+AG*(0.8+0.2*sh),lb=SB*max(0,LDY)*sh+AB*(0.8+0.2*sh);
@@ -1032,10 +1078,20 @@ function drawStars(){
     const hh=h1(i*7.7),tw=0.5+0.5*sin(TIME*(1.5+hh*4)+hh*40);const big=hh>0.9;
     const ch=big?(tw>0.6?G_ST:G_PL):(tw>0.8?G_PL:G_DT);const b=(0.45+0.55*tw)*NIGHT*(big?1:0.8);put(idx,ch,b,b,b*1.08);}
 }
+const RIV_A=[.35,.6,1],RIV_B=[.5,.85,1],RIV_W=[.88,.97,1];
+function overlayRiver(){ // Nabana River of Light: a field of bulbs just above the pond, rising and falling in waves
+  const vis=NIGHT*(1-LMF[I_NABANA]);if(vis<0.15)return;const sx=CAMX+wrapDelta(S_NABANA-CAMX);if(abs(sx-CAMX)>45)return;
+  for(let zi=0;zi<48;zi++){const z=3.1+zi*0.5,cx=riverX(z);
+    for(let k=-3;k<=3;k++){const x=sx+cx+k*0.62+0.2*sin(zi*1.7+k);
+      const wv=0.5+0.5*sin(z*1.6-TIME*3.2+k*0.7),y=0.06+0.4*wv*wv,b=(0.5+0.5*wv)*vis;
+      const P=wv>0.82?RIV_W:(k&1)?RIV_A:RIV_B;const ch=wv>0.82?G_ST:wv>0.45?G_O:G_DT;
+      if(dot3(x,y,z,ch,P[0]*b,P[1]*b,P[2]*b,0.4)>=0&&wv>0.45)refl3(x,y,z,G_AP,P[0]*b,P[1]*b,P[2]*b);}}
+}
 function near(i,d){return LMON[i]&&abs(LMX[i]-CAMX)<d;}
 function overlays(){
   drawStars();
   overlayLamps();
+  overlayRiver();
   if(near(I_MARKET,50))overlayMarket(LMX[I_MARKET],LMZ[I_MARKET]);
   if(near(I_MEIEKI,50))overlayMeiekiTree(LMX[I_MEIEKI],LMZ[I_MEIEKI]);
   if(near(I_MIRAI,50))overlayMirai(LMX[I_MIRAI],LMZ[I_MIRAI]);
@@ -1062,9 +1118,9 @@ function drawFace(){
   facePut(ax,ay+ey,az+ex,G_EYE,tol);facePut(ax,ay+ey,az-ex,G_EYE,tol);
   // smile: sample across the mouth, pick glyphs by position
   faceW(ax,ay+my,az-mw,FW);proj(FW[0],FW[1],FW[2]);const c0=PC;faceW(ax,ay+my,az+mw,FW);proj(FW[0],FW[1],FW[2]);const c1=PC;
-  const n=clamp(round(abs(c1-c0))+1,2,12);let last=-1;
-  for(let q=0;q<n;q++){const u=n===1?0:q/(n-1)*2-1;const ch=n<=2?G_US:(q===0?(c1>c0?G_BS:C('/')):q===n-1?(c1>c0?C('/'):G_BS):G_US);
-    const idx=facePut(ax,ay+my+0.03*u*u,az+mw*u,ch,tol);if(idx>=0)last=idx;}
+  // a flat mouth line, oversampled so it is unbroken on wide screens
+  const n=clamp(round(abs(c1-c0)*1.5)+1,2,64);
+  for(let q=0;q<n;q++){const u=q/(n-1)*2-1;facePut(ax,ay+my,az+mw*u,G_US,tol);}
 }
 /* ------------------------------------------------------------- caption */
 function drawCaption(){
@@ -1155,7 +1211,7 @@ const G_EX=C('!'),G_LT=C('<'),G_3=C('3'),HEART=[1,.45,.78];
 function drawPoke(){
   const pk=TIME-POKE_T;if(pk<0||pk>1.6||!DVIS)return;
   sparkle(pk*1.15,DX,DY+0.6*DS,DZ,1.0*DS);
-  const top=mix(0.9,TGT[DTG].cy*2,DK);
+  const top=mix(1.12,TGT[DTG].cy*2,DK);
   if(!proj(DX,DY+top*DS*DSY+0.25,DZ))return;const c0=floor(PC),r0=floor(PR);
   if(pk<0.5&&r0-1>=0&&c0>=0&&c0<COLS){const b=1-sstep(0.35,0.5,pk);put((r0-1)*COLS+c0,G_EX,b,b,0.6*b);}
   for(let k=0;k<3;k++){const age=pk-0.25-k*0.15;if(age<0||age>1.0)continue;
